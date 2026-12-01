@@ -24,6 +24,7 @@ import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import Gdk from 'gi://Gdk';
+import Adw from 'gi://Adw';
 
 
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
@@ -221,10 +222,15 @@ export default class NotificationsAlertPreferences extends ExtensionPreferences 
     this._connectColorSettings(settings, 'color', builder.get_object('font_color'), 'notify::rgba');
     this._connectColorSettings(settings, 'backgroundcolor', builder.get_object('background_color'), 'notify::rgba');
 
+    // accent color settings
+    this._connectAccentSettings(settings, 'useaccentcolor',
+      builder.get_object('font_accent'), builder.get_object('font_color'));
+    this._connectAccentSettings(settings, 'useaccentbackgroundcolor',
+      builder.get_object('background_accent'), builder.get_object('background_color'));
+
     // boolean settings
     this._bindSettings(settings, 'usecolor', builder.get_object('use_font_color'), 'active');
     this._bindSettings(settings, 'usebackgroundcolor', builder.get_object('use_background_color'), 'active');
-    this._bindSettings(settings, 'chatonly', builder.get_object('chat_only'), 'active');
     this._bindSettings(settings, 'force', builder.get_object('force_alerting'), 'active');
 
     // int setting
@@ -251,6 +257,18 @@ export default class NotificationsAlertPreferences extends ExtensionPreferences 
       let rgba = button.get_rgba().to_string();
       settings.set_string(settingsKey, rgba);
     });
+  }
+
+  _connectAccentSettings(settings, settingsKey, checkButton, colorButton) {
+    // The system accent color exists since GNOME 47 (libadwaita 1.6)
+    if (Adw.get_major_version() == 1 && Adw.get_minor_version() < 6) {
+      checkButton.visible = false;
+      return;
+    }
+    this._bindSettings(settings, settingsKey, checkButton, 'active');
+    // Grey out the color picker while the accent color is used
+    settings.bind(settingsKey, colorButton, 'sensitive',
+      Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
   }
 
   _bindSettings(settings, settingsKey, widget, widgetProperty, flag = Gio.SettingsBindFlags.DEFAULT) {

@@ -9,6 +9,13 @@
             <property name="title" translatable="yes">Alert font color</property>
             <property name="tooltip-text" translatable="yes">The color used to paint the message on user's menu</property>
             <child>
+              <object class="GtkCheckButton" id="font_accent">
+                <property name="valign">center</property>
+                <property name="label" translatable="yes">Accent color</property>
+                <property name="tooltip-text" translatable="yes">Use the system accent color instead of a custom color</property>
+              </object>
+            </child>
+            <child>
               <object class="GtkColorButton" id="font_color">
                 <property name="valign">center</property>
                 <property name="tooltip-text" translatable="yes">The color used to paint the message on user's menu</property>
@@ -20,6 +27,13 @@
           <object class="AdwActionRow">
             <property name="title" translatable="yes">Alert background color</property>
             <property name="tooltip-text" translatable="yes">The background color used to paint the message on user's menu</property>
+            <child>
+              <object class="GtkCheckButton" id="background_accent">
+                <property name="valign">center</property>
+                <property name="label" translatable="yes">Accent color</property>
+                <property name="tooltip-text" translatable="yes">Use the system accent color instead of a custom color</property>
+              </object>
+            </child>
             <child>
               <object class="GtkColorButton" id="background_color">
                 <property name="valign">center</property>
@@ -57,18 +71,6 @@
     <child>
       <object class="AdwPreferencesGroup">
         <property name="title" translatable="yes">Behavior</property>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Only alert for chat notifications</property>
-            <property name="tooltip-text" translatable="yes">Only chat notifications (like Empathy ones) will get alerted (default: OFF)</property>
-            <child>
-              <object class="GtkSwitch" id="chat_only">
-                <property name="valign">center</property>
-                <property name="tooltip-text" translatable="yes">Only chat notifications (like Empathy ones) will get alerted (default: OFF)</property>
-              </object>
-            </child>
-          </object>
-        </child>
         <child>
           <object class="AdwActionRow">
             <property name="title" translatable="yes">Alert even when 'Do Not Disturb' is enabled</property>
