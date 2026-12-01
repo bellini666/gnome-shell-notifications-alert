@@ -25,6 +25,7 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
+import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
@@ -37,7 +38,8 @@ const SETTING_USECOLOR = 'usecolor';
 const SETTING_COLOR = 'color';
 const SETTING_USEBACKGROUNDCOLOR = 'usebackgroundcolor';
 const SETTING_BACKGROUNDCOLOR = 'backgroundcolor';
-const SETTING_CHAT_ONLY = 'chatonly';
+const SETTING_USEACCENTCOLOR = 'useaccentcolor';
+const SETTING_USEACCENTBACKGROUNDCOLOR = 'useaccentbackgroundcolor';
 const SETTING_FORCE = 'force';
 const SETTING_BLACKLIST = 'application-list';
 const SETTING_FILTER_TYPE = 'filter';
@@ -53,7 +55,7 @@ function _MessageStyleHandler() {
   */
 
   this.init = function() {
-    this._signals = {};
+    this._signals = [];
     this._loopTimeoutId = null;
     this._oldStyle = null;
     this._hasStyleAdded = false;
@@ -66,7 +68,8 @@ function _MessageStyleHandler() {
     this._connectSetting(settings, SETTING_COLOR);
     this._connectSetting(settings, SETTING_BACKGROUNDCOLOR);
     this._connectSetting(settings, SETTING_USEBACKGROUNDCOLOR);
-    this._connectSetting(settings, SETTING_CHAT_ONLY);
+    this._connectSetting(settings, SETTING_USEACCENTCOLOR);
+    this._connectSetting(settings, SETTING_USEACCENTBACKGROUNDCOLOR);
     this._connectSetting(settings, SETTING_FORCE);
     this._connectSetting(settings, SETTING_BLINK_RATE);
     this._connectSetting(gnomeSettings, SETTING_GNOME_SHOW_BANNERS);
@@ -77,10 +80,10 @@ function _MessageStyleHandler() {
   }
 
   this.disable = function() {
-    for (let key in this._signals) {
-      settings.disconnect(this._signals[key]);
-      delete this._signals[key];
+    for (let [obj, id] of this._signals) {
+      obj.disconnect(id);
     }
+    this._signals = [];
 
     this._removeMessageStyle();
   }
@@ -90,7 +93,6 @@ function _MessageStyleHandler() {
     let sources = Main.messageTray.getSources();
 
     if (settings.get_boolean(SETTING_FORCE) || this.notificationStatus) {
-      let chatOnly = settings.get_boolean(SETTING_CHAT_ONLY);
       let filter = settings.get_int(SETTING_FILTER_TYPE);
       let currentItems = settings.get_strv(SETTING_BLACKLIST);
       currentItems = Lib.getAppNamesFromAppInfos(currentItems);
@@ -98,14 +100,6 @@ function _MessageStyleHandler() {
       for (let i = 0; i < sources.length; i++) {
         let source = sources[i];
 
-        if (chatOnly && !source.isChat) {
-          // The user choose to only be alerted by real chat notifications
-          continue;
-        }
-        if (source.isMuted) {
-          // Do not alert for muted notifications
-          continue;
-        }
         if((filter == 0) && (currentItems.indexOf(source.title) != -1)) {
           // Blacklist
           continue;
@@ -130,8 +124,17 @@ function _MessageStyleHandler() {
   */
 
   this._connectSetting = function(settings, setting) {
-    this._signals[setting] = settings.connect(
-      "changed::" + setting, this._onSettingsChanged.bind(this));
+    this._signals.push([settings, settings.connect(
+      "changed::" + setting, this._onSettingsChanged.bind(this))]);
+  }
+
+  this._getColor = function(accentSetting, colorSetting) {
+    // '-st-accent-color' is understood by the St CSS parser since GNOME 47.
+    // On older shells fall back to the configured color.
+    if (settings.get_boolean(accentSetting) && St.ThemeContext.prototype.get_accent_color) {
+      return "-st-accent-color";
+    }
+    return settings.get_string(colorSetting);
   }
 
   this._hasNotifications = function(source) {
@@ -159,10 +162,10 @@ function _MessageStyleHandler() {
 
     let userStyle = "";
     if (settings.get_boolean(SETTING_USECOLOR)) {
-	userStyle += "color: " + settings.get_string(SETTING_COLOR) + ";";
+	userStyle += "color: " + this._getColor(SETTING_USEACCENTCOLOR, SETTING_COLOR) + ";";
     }
     if (settings.get_boolean(SETTING_USEBACKGROUNDCOLOR)) {
-	userStyle += "background-color: " + settings.get_string(SETTING_BACKGROUNDCOLOR) + ";";
+	userStyle += "background-color: " + this._getColor(SETTING_USEACCENTBACKGROUNDCOLOR, SETTING_BACKGROUNDCOLOR) + ";";
     }
 
     actor.style = (actor.style == this._oldStyle) ?  actualStyle.concat(userStyle) : this._oldStyle;
@@ -247,14 +250,13 @@ export default class NotificationsAlert extends Extension {
     messageStyleHandler = new _MessageStyleHandler();
     messageStyleHandler.init();
 
-    if (MessageTray.Source.prototype.countUpdated == _countUpdated) {
-      return;
-    }
-    originalCountUpdated = MessageTray.Source.prototype.countUpdated;
-    originalDestroy = MessageTray.Source.prototype.destroy;
+    if (MessageTray.Source.prototype.countUpdated != _countUpdated) {
+      originalCountUpdated = MessageTray.Source.prototype.countUpdated;
+      originalDestroy = MessageTray.Source.prototype.destroy;
 
-    MessageTray.Source.prototype.countUpdated = _countUpdated;
-    MessageTray.Source.prototype.destroy = _destroy;
+      MessageTray.Source.prototype.countUpdated = _countUpdated;
+      MessageTray.Source.prototype.destroy = _destroy;
+    }
 
     messageStyleHandler.enable();
   }

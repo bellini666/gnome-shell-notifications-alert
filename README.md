@@ -7,6 +7,16 @@ unread notifications. Colors and blinking are customizable.
 
 Install it from the gnome extensions page: https://extensions.gnome.org/extension/258/
 
+## Removed option: "Only alert for chat notifications"
+
+This option has been removed. GNOME Shell no longer has a concept of chat
+notifications (it went away together with Telepathy/Empathy), so the option
+silently stopped working: with it enabled, the extension never alerted at all.
+
+To get alerts only for your chat apps, use the **Filter List** in the
+preferences instead: set the filter type to *whitelist* and add your chat
+applications.
+
 ## I have a question
 
 First try to take a look at the
