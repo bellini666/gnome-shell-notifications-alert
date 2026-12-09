@@ -6,11 +6,6 @@
       <summary>Alert even when 'Do Not Disturb' is enabled</summary>
       <description>Alert even if you enable 'Do Not Disturb'</description>
     </key>
-    <key name="chatonly" type="b">
-      <default>false</default>
-      <summary>Only alert for chat notifications</summary>
-      <description>Only chat notifications (like Empathy ones) will get alerted</description>
-    </key>
     <key name="blinkrate" type="i">
       <default>800</default>
       <range min="0" max="10000"/>
@@ -26,6 +21,16 @@
       <default>'#f7393d'</default>
       <summary>Alert font color</summary>
       <description>The color used to paint the message on user's menu</description>
+    </key>
+    <key name="useaccentcolor" type="b">
+      <default>false</default>
+      <summary>Use system accent color as alert font color</summary>
+      <description>Use the system accent color instead of the configured alert font color (GNOME 47 and later)</description>
+    </key>
+    <key name="useaccentbackgroundcolor" type="b">
+      <default>false</default>
+      <summary>Use system accent color as alert background color</summary>
+      <description>Use the system accent color instead of the configured alert background color (GNOME 47 and later)</description>
     </key>
     <key name="usebackgroundcolor" type="b">
       <default>false</default>
